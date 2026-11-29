@@ -24,6 +24,25 @@
 
 ## AlphaGPT-Ashare 开发进度
 
+<!-- p67:start -->
+### P6.7 研究运行验收
+
+**北京时间 2026-11-30 02:47，最近正式行情日为 11 月 27 日。** ubuntu92 全量专项回归通过 108 项（104 项研究测试及 4 项独立行情审计测试），其中 P6.7 新增 25 项。10 个部署程序、脚本和测试文件的 SHA256 与提交版逐一一致。11 月 27 日有 5,416 只有正式行情，252 只候选。三套 V2、MA20、等权各有 236 条及时记录。六轮盘后研究均有 cron 启动回执和完成记录。
+
+| 阶段 | 已验证的工程与运行结果 | 下一次真实验收 |
+|---|---|---|
+| A 严格账户 [e6724ee9](https://github.com/cailming/AlphaGPT/commit/e6724ee9cfb920fdda741fe60aac2bcaa610c0d8) | 18 户各有 100 万元初始现金，初始对账通过。12 户有冻结排序，6 户无信号。到检查时共 0 成交、0 拒单。A/B 合计 5 项新增测试。 | 11/30 收盘后读取 `p66/first-open/first_open_settlement_review.json`，复核实际模拟开盘价、滑点、交易单位、费用、拒单和收盘持仓。 |
+| B 探索账户 [e6724ee9](https://github.com/cailming/AlphaGPT/commit/e6724ee9cfb920fdda741fe60aac2bcaa610c0d8) | 核对独立政策的冻结时刻为 11/28 20:40:59。目前还没有冻结后的及时预测，首个账户日和成交均待观察。 | 若 11/30 有合格信号，最早可于 12/1 模拟成交；单列未决权益、缺价持仓、重试及恢复证据。 |
+| C 盘前应急 [fa3a2400](https://github.com/cailming/AlphaGPT/commit/fa3a240071612c39bf0dbea497c76637b24d3945) | ubuntu92 原 crontab 仅追加工作日 08:40 的一项。周日实跑返回休市、退出 0；资金 V1/V2 各 235 股的原分数文件散列一致。6 项专项测试通过。ubuntu77 的 17:00 生产主任务继续按原计划运行。 | 11/30 08:40 核验首次自动触发；若两源均已发布，只核验归档。延迟来源的补采和 09:15 截止仍需真实事件验证。 |
+| D 日报与异常监控 [ad872a30](https://github.com/cailming/AlphaGPT/commit/ad872a3002a9b1de716479c38fc031ce4ac569e9) | 导出和监控 9 项、新增调度 2 项测试通过。11/30 02:45 复核 11/27 日报：7 项正常、3 项等待、0 项异常。六、七方法评价分别更新于 11/27 18:20:25、18:20:52。原 JSON、累计 CSV 及旧修订均保留。 | 查看每日 Markdown 和异常摘要。ubuntu92 未发现可用 Drive 同步配置；可按运行说明手动同步。 |
+| E 资金首批评价 [a45ee39f](https://github.com/cailming/AlphaGPT/commit/a45ee39f9585a01ee6c4f0356dbaadc2961907c0) | 首批两来源均有 235 只有效总分，标签尚未成熟。V2 持仓程度及出货风险保留源字段缺失。E/F 合计 3 项新增测试。 | 按 11/30 入场、12/7 退出开盘核对真实五日经济收益和证据，分别报告 Rank IC、五分位、Top-10/20 及等权／MA20 对照。 |
+| F 增强模型及日历 [a45ee39f](https://github.com/cailming/AlphaGPT/commit/a45ee39f9585a01ee6c4f0356dbaadc2961907c0) | 11/27 正式配对率 99.9631%，原 16 日序列中 6 个位置缺少 20 日市场因子。18 因子与 C 组正式预测均为 0，各自 236 条补丁分数保留在诊断档案。 | 后续正式配对连续满足 70% 时，预计 12/7 复核两条正式通道的及时名单和次日模拟账户资格。2027 年计划工作日等待交易所安排。 |
+
+**前瞻评价进度**　各方法同时具备有效 Rank IC 和完整 Top-20 的成熟前瞻日期均为 0。满足 20 个有效成熟日、80% 标签覆盖及两项指标的日期数量要求后提交人工复核。首批资金收益只作初步诊断。
+
+ubuntu92 研究根目录为 `/home/gc/gcdev/alphagpt/AlphaGPT/reports/ashare_p58_p6/research.NK4sD5`。账户见 `p67/accounts/latest.json`，盘前实跑见 `p67/preopen/`，首批评价及恢复跟踪见 `p67/research/`，最新监控见 `p67/export/latest.json`。日报位于 `agu/alphagpt/daily/2026-11-27/`，本次导出清单 SHA256 为 `15589a0019ece596991bb8fb5760120b71884efd0f81d4e4044c130ff2001792`。[运行与验收说明](ashare/P67_OPERATIONS.md) · [导出与手动同步](ashare/P67_DAILY_EXPORT.md) · [交易所休市公告](https://www.sse.com.cn/disclosure/dealinstruc/closed/list/)
+<!-- p67:end -->
+
 <!-- p66:start -->
 ### P6.6 前瞻模拟运行与资金因子研究
 
