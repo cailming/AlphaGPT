@@ -9,7 +9,8 @@ import unittest
 
 @unittest.skipUnless(shutil.which("flock"), "Ubuntu schedule uses flock")
 class SchedulerTests(unittest.TestCase):
-    def execute(self, hour, minute, current_panel=False, patch_enabled=False, research_enabled=False):
+    def execute(self, hour, minute, current_panel=False, patch_enabled=False, research_enabled=False,
+                acceptance_enabled=False, phase="post"):
         source = Path(__file__).resolve().parents[1]
         script = next(p for p in (source/"ashare/p58_research_schedule.sh", source/"code/p58_research_schedule.sh")
                       if p.exists())
@@ -20,6 +21,9 @@ class SchedulerTests(unittest.TestCase):
             if research_enabled:
                 (root/"p66").mkdir()
                 (root/"p66/schedule.enabled").touch()
+            if acceptance_enabled:
+                (root/"p67").mkdir()
+                (root/"p67/schedule.enabled").touch()
             if patch_enabled:
                 (root/"p65/quote-patch-daily").mkdir(parents=True)
             for lane in ("portfolio","group_c"):
@@ -41,7 +45,7 @@ class SchedulerTests(unittest.TestCase):
                     path.touch()
             env = dict(os.environ, PATH=str(fake_bin)+":"+os.environ["PATH"], MOCK_CALLS=str(calls),
                        ALPHAGPT_P5_NEXT_ROOT=str(folder/"old"), ALPHAGPT_P5_FOLLOW_ROOT=str(folder/"follow"))
-            job = subprocess.run(["bash",str(script),"post",str(root)],env=env,capture_output=True,text=True)
+            job = subprocess.run(["bash",str(script),phase,str(root)],env=env,capture_output=True,text=True)
             return job.returncode, calls.read_text() if calls.exists() else ""
 
     def test_preclose_does_not_touch_any_lane(self):
@@ -75,6 +79,18 @@ class SchedulerTests(unittest.TestCase):
         self.assertLess(modules.index("ashare.p6_portfolio_run"), modules.index("ashare.p66_first_open"))
         self.assertEqual(modules[-4:], ["ashare.p66_calendar","ashare.p66_explore",
                                        "ashare.p66_fund_research","ashare.p66_daily_report"])
+
+    def test_preopen_does_not_invoke_nightly_or_production_jobs(self):
+        status, calls = self.execute("08","40",acceptance_enabled=True,phase="preopen")
+        self.assertEqual(status, 0)
+        self.assertEqual([s.split()[0] for s in calls.splitlines()],
+                         ["ashare.p67_fund_preopen","ashare.p67_daily_export"])
+
+    def test_acceptance_uses_settled_accounts_and_published_daily_report(self):
+        _, calls = self.execute("22","10",current_panel=True,research_enabled=True,acceptance_enabled=True)
+        modules = [s.split()[0] for s in calls.splitlines()]
+        self.assertGreater(modules.index("ashare.p67_account_acceptance"),modules.index("ashare.p66_explore"))
+        self.assertEqual(modules[-3:],["ashare.p66_daily_report","ashare.p67_research_acceptance","ashare.p67_daily_export"])
 
 
 if __name__ == "__main__":

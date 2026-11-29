@@ -3,8 +3,8 @@
 set -u
 export TZ=Asia/Shanghai
 umask 077
-if [[ $# != 2 || ! -d $2 || ( $1 != close && $1 != post ) ]]; then
-    echo "Usage: $0 {close|post} ABSOLUTE_RESEARCH_DIRECTORY" >&2
+if [[ $# != 2 || ! -d $2 || ( $1 != close && $1 != post && $1 != preopen ) ]]; then
+    echo "Usage: $0 {close|post|preopen} ABSOLUTE_RESEARCH_DIRECTORY" >&2
     exit 64
 fi
 phase=$1
@@ -52,7 +52,14 @@ step() {
     if [[ $rc -ne 0 ]]; then result=1; fi
 }
 
-if [[ $phase == close ]]; then
+if [[ $phase == preopen ]]; then
+    if [[ -f $root/p67/schedule.enabled ]]; then
+        step fund_preopen ashare.p67_fund_preopen --root "$root" --legacy "$legacy" --panel "$panel"
+        step preopen_status ashare.p67_daily_export --root "$root" --legacy "$legacy"
+    else
+        record fund_preopen NOT_ENABLED
+    fi
+elif [[ $phase == close ]]; then
     step fund_close ashare.p58_fund_snapshot --out "$root/fund" --phase close
 else
     step fund_evening ashare.p58_fund_snapshot --out "$root/fund" --phase next-open
@@ -107,9 +114,16 @@ else
         step calendar_audit ashare.p66_calendar --root "$root"
         step exploratory_accounts ashare.p66_explore run --out "$root/p66/exploratory" \
             --portfolio "$root/portfolio" --legacy "$legacy" --panel "$panel" --group "$root/group_c" --end "$today"
+        if [[ -f $root/p67/schedule.enabled ]]; then
+            step account_acceptance ashare.p67_account_acceptance --root "$root" --legacy "$legacy" --panel "$panel"
+        fi
         step fund_research ashare.p66_fund_research --root "$root" --panel "$panel" --legacy "$legacy"
         step daily_research_report ashare.p66_daily_report --root "$root" --legacy "$legacy" \
             --panel "$panel" --out "$root/p66/daily"
+        if [[ -f $root/p67/schedule.enabled ]]; then
+            step research_acceptance ashare.p67_research_acceptance --root "$root"
+            step daily_export ashare.p67_daily_export --root "$root" --legacy "$legacy"
+        fi
     fi
 fi
 record "$phase" "EXIT=$result"
