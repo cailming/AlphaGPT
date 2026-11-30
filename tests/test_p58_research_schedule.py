@@ -10,7 +10,7 @@ import unittest
 @unittest.skipUnless(shutil.which("flock"), "Ubuntu schedule uses flock")
 class SchedulerTests(unittest.TestCase):
     def execute(self, hour, minute, current_panel=False, patch_enabled=False, research_enabled=False,
-                acceptance_enabled=False, phase="post"):
+                acceptance_enabled=False, phase="post", weekly=False, day="2026-11-27"):
         source = Path(__file__).resolve().parents[1]
         script = next(p for p in (source/"ashare/p58_research_schedule.sh", source/"code/p58_research_schedule.sh")
                       if p.exists())
@@ -26,14 +26,17 @@ class SchedulerTests(unittest.TestCase):
                 (root/"p67/schedule.enabled").touch()
             if patch_enabled:
                 (root/"p65/quote-patch-daily").mkdir(parents=True)
+            if weekly:
+                (root/"p68").mkdir()
+                (root/"p68/week.enabled").touch()
             for lane in ("portfolio","group_c"):
                 (root/lane).mkdir()
                 (root/lane/"policy.json").touch()
             fake_bin = folder/"bin"
             fake_bin.mkdir()
             clock = fake_bin/"date"
-            clock.write_text(f'#!/bin/bash\ncase "$1" in\n+%F) echo 2026-11-27;;\n+%H) echo {hour};;\n'
-                             f'+%H%M) echo {hour}{minute};;\n*) echo 2026-11-27T{hour}:{minute}:00+08:00;;\nesac\n')
+            clock.write_text(f'#!/bin/bash\ncase "$1" in\n+%F) echo {day};;\n+%H) echo {hour};;\n'
+                             f'+%H%M) echo {hour}{minute};;\n*) echo {day}T{hour}:{minute}:00+08:00;;\nesac\n')
             clock.chmod(0o700)
             calls = folder/"calls.log"
             (root/"mode.sh").write_text('echo "$*" >> "$MOCK_CALLS"\n[[ $1 != ashare.p58_fund_snapshot ]]\n')
@@ -50,6 +53,15 @@ class SchedulerTests(unittest.TestCase):
 
     def test_preclose_does_not_touch_any_lane(self):
         self.assertEqual(self.execute("08","40"), (0, ""))
+
+    def test_weekly_report_follows_preopen_and_expires_after_last_weekly_maturity(self):
+        args = dict(phase="preopen", acceptance_enabled=True, weekly=True)
+        for day in ("2026-11-30", "2026-12-14"):
+            status, calls = self.execute("08", "40", day=day, **args)
+            self.assertEqual(status, 0)
+            self.assertEqual(calls.splitlines()[-1].split()[0], "ashare.p68_weekly")
+        _, calls = self.execute("08", "40", day="2026-12-15", **args)
+        self.assertNotIn("ashare.p68_weekly", calls)
 
     def test_late_missing_reports_and_failing_fund_allow_independent_accounts(self):
         status, calls = self.execute("23","35")

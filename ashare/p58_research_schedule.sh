@@ -126,5 +126,8 @@ else
         fi
     fi
 fi
+if [[ -f $root/p68/week.enabled && $phase != close && $today > 2026-11-29 && $today < 2026-12-15 ]]; then
+    step first_week_report ashare.p68_weekly --root "$root"
+fi
 record "$phase" "EXIT=$result"
 exit "$result"
